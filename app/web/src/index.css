@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* static: colours are also looked up by name at run time. */
+@theme static {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-figure: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  --color-base: #0a0d12;
+  --color-card: #12171e;
+  --color-raised: #1a212b;
+  --color-line: #28313d;
+  --color-ink: #ebf0f6;
+  --color-soft: #9ba8b7;
+
+  /* One colour per meaning, on every page and in the PNG export. */
+  --color-forecast: #338ced;
+  --color-charge: #00a888;
+  --color-discharge: #e76624;
+  --color-cvar: #338ced;
+  --color-lp: #e24d8b;
+  --color-tou: #d28e05;
+  --color-oracle: #8593a3;
+  --color-negative: #e76624;
+
+  --color-warn: #fbb315;
+  --color-good: #53c556;
+}
+
+body {
+  background: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forecast);
+  outline-offset: 2px;
+}
+
+input[type="range"] {
+  appearance: none;
+  height: 20px;
+  background: linear-gradient(var(--color-line) 0 0) center / 100% 4px no-repeat;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+input[type="date"] {
+  color-scheme: dark;
+}
+
+.recharts-surface:focus,
+.recharts-wrapper *:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

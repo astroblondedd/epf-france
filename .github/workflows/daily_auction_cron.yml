@@ -1,0 +1,50 @@
+name: Daily auction jobs
+
+# GitHub reads these times as Paris wall-clock time, so winter and summer time need no second schedule.
+# Runs can start late when GitHub is busy. The 10:30 lock leaves 90 minutes, 11:15 is the backup, and the
+# database refuses anything that arrives at 12:00 or later.
+on:
+  schedule:
+    - cron: "30 10 * * *" # lock tomorrow's forecast
+      timezone: "Europe/Paris"
+    - cron: "15 11 * * *" # lock again if the first run failed; otherwise it changes nothing
+      timezone: "Europe/Paris"
+    - cron: "30 14 * * *" # grade on the published prices
+      timezone: "Europe/Paris"
+    - cron: "0 18 * * *" # grade again if prices were late
+      timezone: "Europe/Paris"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run now
+        type: choice
+        options: [lock, grade]
+        default: grade
+
+permissions:
+  contents: read
+
+concurrency:
+  # One queue per job, so a slow lock is never cancelled or run twice at once.
+  group: auction-${{ github.event.inputs.job || (contains(fromJSON('["30 10 * * *", "15 11 * * *"]'), github.event.schedule) && 'lock') || 'grade' }}
+  cancel-in-progress: false
+
+env:
+  JOB: ${{ github.event.inputs.job || (contains(fromJSON('["30 10 * * *", "15 11 * * *"]'), github.event.schedule) && 'lock') || 'grade' }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install --quiet -r requirements.txt
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m app.jobs "$JOB"

@@ -11,4 +11,10 @@ holidays>=0.50
 matplotlib>=3.9
 requests>=2.32
 joblib>=1.4
+fastapi>=0.168
+sqlalchemy>=2.1
+psycopg[binary]>=3.3
+tzdata
+uvicorn>=0.40
+httpx>=0.28
 pytest>=8

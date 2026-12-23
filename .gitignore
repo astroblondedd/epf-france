@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+.env
+data/live/
+node_modules/
+app/web/dist/
+build/
+.vercel/
