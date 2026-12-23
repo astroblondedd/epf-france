@@ -1,0 +1,4 @@
+comparison,mean_pinball_diff,ci95_low,ci95_high
+naive minus lear,3.3803,2.8586,3.9284
+lgbm minus lear,0.0393,-0.1137,0.1792
+lgbm_cqr minus lear,-0.0099,-0.1425,0.1094

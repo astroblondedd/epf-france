@@ -1,0 +1,4 @@
+comparison,mean_eur_per_day,ci95_low,ci95_high
+deterministic_lp minus naive_tou,217.28,179.35,254.51
+stochastic_cvar minus naive_tou,221.20,184.33,257.16
+stochastic_cvar minus deterministic_lp,3.92,-4.67,12.37
