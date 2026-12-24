@@ -78,7 +78,8 @@ Without `DATABASE_URL` the app uses SQLite in `data/live/`.
 1. **Neon.** Create a free project and copy its pooled connection string.
 2. **GitHub.** In Settings > Secrets and variables > Actions, save it as `DATABASE_URL`. Then run the
    *Daily auction jobs* workflow once with `grade`. It creates the tables and reports "Nothing to grade".
-3. **Vercel.** Build the package and drop the `build/vercel` folder on vercel.com/new:
+3. **Vercel.** Build the package and drop the `build/vercel` folder itself (the one that holds
+   `main.py`, not a folder around it) on vercel.com/new:
 
    ```powershell
    .venv\Scripts\python -m deploy.build_vercel
