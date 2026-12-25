@@ -164,7 +164,7 @@ export default function Methodology() {
       </Panel>
 
       <p className="px-1 text-xs leading-relaxed text-soft">
-        Data: Fraunhofer ISE Energy-Charts (prices, forecasts) and RTE éCO2mix on ODRÉ (grid). Forecast and profit tables cover{" "}
+        Data: Fraunhofer ISE Energy-Charts (prices, forecasts), Bundesnetzagentur | SMARD.de (backup prices, CC BY 4.0) and RTE éCO2mix on ODRÉ (grid). Forecast and profit tables cover{" "}
         {number(plan("oracle").days)} days from 1 January 2024. The battery is a price taker with 88% round-trip efficiency and a
         wear cost of €5 per MWh. Not trading advice. Model {data.model_version}.
       </p>

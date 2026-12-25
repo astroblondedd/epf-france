@@ -5,7 +5,7 @@ name: Daily auction jobs
 # stands and later runs change nothing. The database refuses anything that arrives at 12:00 or later.
 on:
   schedule:
-    - cron: "30 1 * * *" # lock tomorrow's forecast; before 10:00 only if no input is missing
+    - cron: "30 1 * * *" # lock tomorrow's forecast; before 10:00 only if RTE's measurements are complete
       timezone: "Europe/Paris"
     - cron: "30 4 * * *"
       timezone: "Europe/Paris"
@@ -24,7 +24,7 @@ on:
       job:
         description: Job to run now
         type: choice
-        options: [lock, grade]
+        options: [lock, grade, dry-run] # dry-run computes the forecast and stores nothing
         default: grade
 
 permissions:
@@ -41,7 +41,7 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6

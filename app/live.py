@@ -20,10 +20,10 @@ import pandas as pd
 from app.api.ledger import Lock
 from app.api.settings import BUNDLE_DIR
 from src.config import CFG, QCOLS, ZONES, Config
-from src.data import odre
+from src.data import odre, smard
 from src.data.build import FC_COLS, GRID_COLS, build_hourly
 from src.data.energy_charts import BASE, FORECAST_TYPES, parse_series
-from src.data.http import PacedClient
+from src.data.http import FetchError, PacedClient
 from src.data.timeutils import add_delivery_columns, hours_in_day, hourly_index
 from src.features.panel import build_panel
 from src.models import conformal, lgbm
@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 HISTORY = BUNDLE_DIR / "history.parquet"
 LGBM_HISTORY = BUNDLE_DIR / "lgbm_history.parquet"
 OVERLAP_DAYS = 3
-PATIENCE = 30  # tries per request, about 40 minutes: Energy-Charts can answer 503 for a while
+PATIENCE = 4  # tries per request before Energy-Charts counts as down, about 2 minutes
 DAY = pd.Timedelta(days=1)
 
 
@@ -51,16 +51,32 @@ def _energy_charts(client: PacedClient, path: str, key: str, **params: str) -> p
 
 
 def fetch_prices(start: pd.Timestamp, end: pd.Timestamp, zones: tuple[str, ...] = tuple(ZONES)) -> dict[str, pd.Series]:
+    """Auction prices from Energy-Charts, or from SMARD once Energy-Charts fails. SMARD has no Spanish price."""
     client = PacedClient(min_interval_s=31, max_retries=PATIENCE)
     span = {"start": f"{start:%Y-%m-%d}", "end": f"{end:%Y-%m-%d}"}
-    return {ZONES[z]: _energy_charts(client, "price", "price", bzn=z, **span) for z in zones}
+    out: dict[str, pd.Series] = {}
+    try:
+        for z in zones:
+            out[ZONES[z]] = _energy_charts(client, "price", "price", bzn=z, **span)
+    except FetchError as exc:
+        log.warning("Energy-Charts is down, prices come from SMARD: %s", exc)
+        backup = PacedClient(min_interval_s=1)
+        out |= {ZONES[z]: smard.fetch_price(backup, z, start, end)
+                for z in zones if ZONES[z] not in out and z in smard.FILTERS}
+    return out
 
 
 def _fetch_forecasts(start: pd.Timestamp, end: pd.Timestamp) -> dict[str, pd.Series]:
+    """Day-ahead load, wind and solar forecasts. Optional: what Energy-Charts cannot deliver stays missing."""
     client = PacedClient(min_interval_s=31, max_retries=PATIENCE)
     span = {"country": "fr", "forecast_type": "day-ahead", "start": f"{start:%Y-%m-%d}", "end": f"{end:%Y-%m-%d}"}
-    return {col: _energy_charts(client, "public_power_forecast", "forecast_values", production_type=kind, **span)
-            for kind, col in FORECAST_TYPES.items()}
+    out = {col: pd.Series(dtype=float) for col in FORECAST_TYPES.values()}
+    try:
+        for kind, col in FORECAST_TYPES.items():
+            out[col] = _energy_charts(client, "public_power_forecast", "forecast_values", production_type=kind, **span)
+    except FetchError as exc:
+        log.warning("Energy-Charts is down, wind and solar forecasts are missing: %s", exc)
+    return out
 
 
 def _fetch_grid(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
@@ -90,7 +106,9 @@ def refresh(history: pd.DataFrame, last_day: pd.Timestamp) -> pd.DataFrame:
                            f"{last_day:%Y-%m-%d}")
     columns = [*ZONES.values(), *GRID_COLS, *FC_COLS]
     index = hourly_index(history["delivery_date"].min(), last_day)
-    merged = new[columns].reindex(index).astype(float).combine_first(history[columns].reindex(index))
+    merged = new.reindex(index=index, columns=columns).astype(float).combine_first(history[columns].reindex(index))
+    late = merged.index > history.index.max()   # the shipped history stays as the backtest saw it
+    merged.loc[late, "fc_load"] = merged.loc[late, "fc_load"].fillna(merged.loc[late, "load_fc_j1"])   # RTE's own feed
     return add_delivery_columns(merged[columns])
 
 

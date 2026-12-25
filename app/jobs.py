@@ -27,7 +27,7 @@ from src.optimization.battery import Dispatcher
 from src.optimization.settlement import Schedule, settle
 
 log = logging.getLogger("jobs")
-LAST_CALL = time(10)   # Paris time; before it, a lock with missing inputs waits for the next run
+LAST_CALL = time(10)   # Paris time; before it, a lock with missing RTE measurements waits for the next run
 BATTERY_FIELDS = tuple(Battery.__dataclass_fields__)
 
 
@@ -62,8 +62,9 @@ def lock(ledger: Ledger, now: datetime | None = None) -> int:
                "Paris time. This day stays unlocked.")
         return 1
     row = prepare(tomorrow)
-    if now.astimezone(PARIS).time() < LAST_CALL and (missing := row.data_notes.get("missing_hours")):
-        report(f"Not locked yet: inputs for {tomorrow} still have missing hours {missing}. The next run will try again.")
+    missing = {c: n for c, n in row.data_notes["missing_hours"].items() if c in live.GRID_COLS}
+    if missing and now.astimezone(PARIS).time() < LAST_CALL:
+        report(f"Not locked yet: RTE's measurements still have missing hours {missing}. The next run will try again.")
         return 0
     digest = ledger.lock(row)
     stored = ledger.day(tomorrow)

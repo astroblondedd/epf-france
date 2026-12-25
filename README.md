@@ -91,7 +91,8 @@ Without `DATABASE_URL` the app uses SQLite in `data/live/`.
 The lock is tried at 01:30, 04:30, 07:30, 10:30 and 11:15, and the grade at 14:30 and 18:00, Paris time in winter and
 summer. GitHub can start a scheduled run hours late, which is why the lock starts at night. The model only
 uses hours up to midnight, so a night run sees the same days of data, and the first complete forecast stands. If no run
-succeeds before 12:00, the day is marked as missed.
+succeeds before 12:00, the day is marked as missed. When Energy-Charts is down, prices come from SMARD.de and the load
+forecast from RTE; the Spanish price and the wind and solar forecasts are then left out and listed in the ledger row.
 
 - To publish a new version of the site, build again and drop the folder on the Vercel project. Pushing to GitHub updates
   the jobs, not the site.
@@ -113,5 +114,6 @@ succeeds before 12:00, the day is marked as missed.
 | `deploy/` | Vercel package |
 | `reports/`, `docs/math_notes.md` | results, audits, derivations |
 
-Data: [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE) and
+Data: [Energy-Charts](https://energy-charts.info) (Fraunhofer ISE), Bundesnetzagentur | [SMARD.de](https://www.smard.de)
+(CC BY 4.0, prices when Energy-Charts is down) and
 [RTE éCO2mix](https://odre.opendatasoft.com) on ODRÉ. Not trading advice.
