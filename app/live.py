@@ -36,6 +36,7 @@ log = logging.getLogger(__name__)
 HISTORY = BUNDLE_DIR / "history.parquet"
 LGBM_HISTORY = BUNDLE_DIR / "lgbm_history.parquet"
 OVERLAP_DAYS = 3
+PATIENCE = 30  # tries per request, about 40 minutes: Energy-Charts can answer 503 for a while
 DAY = pd.Timedelta(days=1)
 
 
@@ -50,13 +51,13 @@ def _energy_charts(client: PacedClient, path: str, key: str, **params: str) -> p
 
 
 def fetch_prices(start: pd.Timestamp, end: pd.Timestamp, zones: tuple[str, ...] = tuple(ZONES)) -> dict[str, pd.Series]:
-    client = PacedClient(min_interval_s=31)
+    client = PacedClient(min_interval_s=31, max_retries=PATIENCE)
     span = {"start": f"{start:%Y-%m-%d}", "end": f"{end:%Y-%m-%d}"}
     return {ZONES[z]: _energy_charts(client, "price", "price", bzn=z, **span) for z in zones}
 
 
 def _fetch_forecasts(start: pd.Timestamp, end: pd.Timestamp) -> dict[str, pd.Series]:
-    client = PacedClient(min_interval_s=31)
+    client = PacedClient(min_interval_s=31, max_retries=PATIENCE)
     span = {"country": "fr", "forecast_type": "day-ahead", "start": f"{start:%Y-%m-%d}", "end": f"{end:%Y-%m-%d}"}
     return {col: _energy_charts(client, "public_power_forecast", "forecast_values", production_type=kind, **span)
             for kind, col in FORECAST_TYPES.items()}
