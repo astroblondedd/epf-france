@@ -9,7 +9,7 @@ import argparse
 import logging
 import os
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 import numpy as np
 import pandas as pd
@@ -27,6 +27,7 @@ from src.optimization.battery import Dispatcher
 from src.optimization.settlement import Schedule, settle
 
 log = logging.getLogger("jobs")
+LAST_CALL = time(10)   # Paris time; before it, a lock with missing inputs waits for the next run
 BATTERY_FIELDS = tuple(Battery.__dataclass_fields__)
 
 
@@ -61,6 +62,9 @@ def lock(ledger: Ledger, now: datetime | None = None) -> int:
                "Paris time. This day stays unlocked.")
         return 1
     row = prepare(tomorrow)
+    if now.astimezone(PARIS).time() < LAST_CALL and (missing := row.data_notes.get("missing_hours")):
+        report(f"Not locked yet: inputs for {tomorrow} still have missing hours {missing}. The next run will try again.")
+        return 0
     digest = ledger.lock(row)
     stored = ledger.day(tomorrow)
     report(f"Locked {tomorrow} at {stored['locked_at']} with {row.model_version}. SHA-256 `{digest}`")

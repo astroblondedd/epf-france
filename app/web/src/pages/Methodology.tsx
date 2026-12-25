@@ -19,7 +19,7 @@ const STRATEGIES: Record<string, string> = {
 const TIMELINE: [string, string][] = [
   ["D−2, 13:00", "Prices for D−1 are published. They are the newest prices the model uses."],
   ["D−1, 00:00", "RTE's measurements for D−2 are complete: demand, nuclear, wind, solar, CO₂."],
-  ["D−1, 10:30", "The forecast and the schedules are computed and locked. A second run at 11:15 covers a failure."],
+  ["D−1, 01:30 to 11:15", "The forecast and the schedules are computed and locked. Up to five runs try; the first complete one stands."],
   ["D−1, 12:00", "The auction closes. From here the database refuses any forecast for day D."],
   ["D−1, 13:30", "Prices for day D are out. The locked forecast is graded once, at 14:30 or 18:00."],
 ];

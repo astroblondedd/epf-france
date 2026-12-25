@@ -88,9 +88,10 @@ Without `DATABASE_URL` the app uses SQLite in `data/live/`.
 4. **Connect them.** In the Vercel project, open Settings > Environment Variables, add `DATABASE_URL` and redeploy.
    `/health` should then answer `"backend": "postgresql"` and `"ledger_ready": true`.
 
-The jobs run at 10:30 and 11:15 (lock) and at 14:30 and 18:00 (grade), Paris time in winter and summer. GitHub can start
-a run late. The 10:30 lock has 90 minutes of margin, and a run that arrives after 12:00 fails and leaves the day marked as
-missed.
+The lock is tried at 01:30, 04:30, 07:30, 10:30 and 11:15, and the grade at 14:30 and 18:00, Paris time in winter and
+summer. GitHub can start a scheduled run hours late, which is why the lock starts at night. The model only
+uses hours up to midnight, so a night run sees the same days of data, and the first complete forecast stands. If no run
+succeeds before 12:00, the day is marked as missed.
 
 - To publish a new version of the site, build again and drop the folder on the Vercel project. Pushing to GitHub updates
   the jobs, not the site.

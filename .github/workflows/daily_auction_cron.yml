@@ -1,13 +1,19 @@
 name: Daily auction jobs
 
 # GitHub reads these times as Paris wall-clock time, so winter and summer time need no second schedule.
-# Runs can start late when GitHub is busy. The 10:30 lock leaves 90 minutes, 11:15 is the backup, and the
-# database refuses anything that arrives at 12:00 or later.
+# GitHub can start a scheduled run hours late, so the lock is tried from the night on. The first complete forecast
+# stands and later runs change nothing. The database refuses anything that arrives at 12:00 or later.
 on:
   schedule:
-    - cron: "30 10 * * *" # lock tomorrow's forecast
+    - cron: "30 1 * * *" # lock tomorrow's forecast; before 10:00 only if no input is missing
       timezone: "Europe/Paris"
-    - cron: "15 11 * * *" # lock again if the first run failed; otherwise it changes nothing
+    - cron: "30 4 * * *"
+      timezone: "Europe/Paris"
+    - cron: "30 7 * * *"
+      timezone: "Europe/Paris"
+    - cron: "30 10 * * *" # from here on, lock with what is there
+      timezone: "Europe/Paris"
+    - cron: "15 11 * * *" # last try
       timezone: "Europe/Paris"
     - cron: "30 14 * * *" # grade on the published prices
       timezone: "Europe/Paris"
@@ -26,11 +32,11 @@ permissions:
 
 concurrency:
   # One queue per job, so a slow lock is never cancelled or run twice at once.
-  group: auction-${{ github.event.inputs.job || (contains(fromJSON('["30 10 * * *", "15 11 * * *"]'), github.event.schedule) && 'lock') || 'grade' }}
+  group: auction-${{ github.event.inputs.job || (contains(fromJSON('["30 14 * * *", "0 18 * * *"]'), github.event.schedule) && 'grade') || 'lock' }}
   cancel-in-progress: false
 
 env:
-  JOB: ${{ github.event.inputs.job || (contains(fromJSON('["30 10 * * *", "15 11 * * *"]'), github.event.schedule) && 'lock') || 'grade' }}
+  JOB: ${{ github.event.inputs.job || (contains(fromJSON('["30 14 * * *", "0 18 * * *"]'), github.event.schedule) && 'grade') || 'lock' }}
 
 jobs:
   run:

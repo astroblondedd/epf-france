@@ -1,4 +1,5 @@
 """Lock and grade jobs, end to end, without the network."""
+from dataclasses import replace
 from datetime import date, datetime, timezone
 
 import numpy as np
@@ -44,6 +45,23 @@ def test_lock_once_then_stand(ledger, prepared):
     assert jobs.lock(ledger, utc("2026-12-23 10:15")) == 0      # the 11:15 run changes nothing
     assert prepared == [DAY]
     assert jobs.lock(ledger, utc("2026-12-23 11:30")) == 0      # late, but the day is safely locked
+
+
+def test_night_run_waits_for_missing_inputs(ledger, monkeypatch):
+    gaps = {"missing_hours": {"nuclear": 3}}
+    monkeypatch.setattr(jobs, "prepare", lambda day: replace(fake_lock(day), data_notes=gaps))
+    set_clock(ledger, "2026-12-23 00:35:00")
+    assert jobs.lock(ledger, utc("2026-12-23 00:35")) == 0      # 01:35 in Paris: a later run can do better
+    assert not ledger.is_locked(DAY)
+    set_clock(ledger, "2026-12-23 09:35:00")
+    assert jobs.lock(ledger, utc("2026-12-23 09:35")) == 0
+    assert ledger.is_locked(DAY) and ledger.day(DAY)["data_notes"] == gaps
+
+
+def test_night_run_locks_a_complete_forecast(ledger, prepared):
+    set_clock(ledger, "2026-12-23 00:35:00")
+    assert jobs.lock(ledger, utc("2026-12-23 00:35")) == 0
+    assert ledger.is_locked(DAY)
 
 
 def test_missed_gate_is_reported(ledger, prepared):

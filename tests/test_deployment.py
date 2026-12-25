@@ -39,4 +39,7 @@ def test_bundle_runs_without_heavy_libraries(tmp_path):
 def test_schedule_is_paris_time():
     text = (ROOT / ".github" / "workflows" / "daily_auction_cron.yml").read_text()
     found = re.findall(r'- cron: "([^"]+)".*\n\s+timezone: "([^"]+)"', text)
-    assert found == [(c, "Europe/Paris") for c in ("30 10 * * *", "15 11 * * *", "30 14 * * *", "0 18 * * *")]
+    assert found == [(c, "Europe/Paris") for c in (
+        "30 1 * * *", "30 4 * * *", "30 7 * * *", "30 10 * * *", "15 11 * * *", "30 14 * * *", "0 18 * * *")]
+    # every schedule that is not listed as a grade run locks
+    assert text.count("""contains(fromJSON('["30 14 * * *", "0 18 * * *"]'), github.event.schedule) && 'grade') || 'lock'""") == 2
